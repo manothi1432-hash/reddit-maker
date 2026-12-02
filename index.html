@@ -1,194 +1,474 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Reddit Shorts Maker</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
-  body { background: #111; color: #fff; display: flex; flex-direction: column; align-items: center; padding: 15px; }
-  
-  /* Controls Section */
-  .controls { width: 100%; max-width: 400px; background: #1e1e1e; padding: 15px; border-radius: 12px; margin-bottom: 20px; }
-  .controls input, .controls textarea { width: 100%; padding: 10px; margin: 6px 0 12px; border-radius: 8px; border: 1px solid #333; background: #2a2a2a; color: #fff; font-size: 14px; }
-  .controls label { font-size: 12px; color: #aaa; font-weight: bold; }
-  .btn-group { display: flex; gap: 10px; }
-  button { flex: 1; padding: 12px; border: none; border-radius: 8px; font-weight: bold; font-size: 15px; cursor: pointer; }
-  .play-btn { background: #ff4500; color: white; }
-  .stop-btn { background: #444; color: white; }
-
-  /* 9:16 Video Canvas */
-  .video-stage {
-    position: relative;
-    width: 360px;
-    height: 640px;
-    background: #000;
-    border-radius: 16px;
-    overflow: hidden;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.8);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-  }
-  #bgVideo { position: absolute; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
-  .overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.25); z-index: 2; }
-
-  /* Reddit Card */
-  .reddit-card {
-    position: relative;
-    z-index: 3;
-    width: 88%;
-    background: #1a1a1b;
-    border: 1px solid #343536;
-    border-radius: 14px;
-    padding: 16px;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.6);
-    transition: opacity 0.4s ease, transform 0.4s ease;
-  }
-  .reddit-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-  .reddit-icon { width: 28px; height: 28px; background: #ff4500; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 14px; }
-  .sub-info { font-size: 12px; color: #818384; }
-  .sub-name { color: #d7dadc; font-weight: bold; }
-  .reddit-title { font-size: 17px; font-weight: 800; line-height: 1.35; color: #fff; margin-bottom: 12px; }
-  .reddit-footer { display: flex; gap: 15px; font-size: 12px; color: #818384; font-weight: bold; }
-
-  /* Animated Subtitles */
-  .subtitle-box {
-    position: relative;
-    z-index: 4;
-    width: 85%;
-    text-align: center;
-    display: none;
-  }
-  .subtitle-word {
-    font-size: 34px;
-    font-weight: 900;
-    text-transform: uppercase;
-    color: #ffe600;
-    text-shadow: 3px 3px 0px #000, -2px -2px 0px #000, 2px -2px 0px #000, -2px 2px 0px #000;
-    animation: pop 0.15s ease-out;
-  }
-  @keyframes pop { 0% { transform: scale(0.7); } 100% { transform: scale(1.05); } }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pro 3D Mannequin Motion Shorts Maker</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body {
+      margin: 0; padding: 15px; background: #090d16; color: #f8fafc;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    h2 { margin: 5px 0 12px; font-size: 1.2rem; text-align: center; color: #38bdf8; }
+    .container { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 10px; }
+    textarea {
+      width: 100%; height: 105px; padding: 12px; border-radius: 10px;
+      border: 1px solid #334155; background: #1e293b; color: #fff;
+      font-size: 0.95rem; resize: vertical;
+    }
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    select, button {
+      padding: 11px; border-radius: 10px; border: none; font-weight: bold;
+      font-size: 0.9rem; cursor: pointer;
+    }
+    select { background: #1e293b; color: #f8fafc; border: 1px solid #334155; }
+    .btn-play { background: #22c55e; color: #052e16; }
+    .btn-stop { background: #ef4444; color: #fff; }
+    .btn-dl { background: #3b82f6; color: #fff; grid-column: span 2; display: none; text-align: center; text-decoration: none; }
+    .canvas-wrap {
+      width: 100%; display: flex; justify-content: center;
+      background: #020617; border-radius: 14px; padding: 8px; border: 1px solid #1e293b;
+    }
+    canvas {
+      width: 100%; max-width: 340px; aspect-ratio: 9 / 16;
+      border-radius: 10px; background: #000;
+    }
+    .status { font-size: 0.85rem; text-align: center; color: #94a3b8; }
+  </style>
 </head>
 <body>
+  <h2>🎬 Pro 3D Mannequin Motion Shorts</h2>
+  <div class="container">
+    <textarea id="scriptInput" placeholder="Enter your Psychology fact script here...">Your brain actually rewrites your memories every single time you remember them. That means the childhood memory you trust the most might be completely fake. Even worse, when you overthink at night, your mind treats fake scenarios like real danger.</textarea>
 
-  <div class="controls" id="controlPanel">
-    <label>1. Background Video (Your Hydraulic Press / Gameplay):</label>
-    <input type="file" id="videoUpload" accept="video/*">
+    <div class="controls">
+      <select id="bgMode">
+        <option value="auto">✨ Auto-Change BG (Smart)</option>
+        <option value="brain">🧠 Brain & Neurons</option>
+        <option value="night">🌙 Overthinking Night</option>
+        <option value="social">👥 Crowd & Social</option>
+        <option value="subway">🚆 Subway Train</option>
+      </select>
+      <select id="camStyle">
+        <option value="cinematic">🎥 Cam: Cinematic Zoom+Pan</option>
+        <option value="handheld">📹 Cam: Handheld Vlog Shake</option>
+        <option value="dramatic">⚡ Cam: Dramatic Punch-In</option>
+      </select>
+      <button class="btn-play" id="startBtn">▶ Play & Record</button>
+      <button class="btn-stop" id="stopBtn">⏹ Stop</button>
+      <a id="downloadLink" class="btn-dl">⬇ Download Video (.webm)</a>
+    </div>
 
-    <label>2. Subreddit & Username:</label>
-    <input type="text" id="subInput" value="r/PettyRevenge • u/Throwaway_99">
+    <div class="status" id="statusText">Ready! Tap "Play & Record" for Motion Graphics video.</div>
 
-    <label>3. Reddit Post Title (Hook):</label>
-    <input type="text" id="titleInput" value="AITA for booby-trapping my Amazon package after my neighbor kept stealing them?">
-
-    <label>4. Full Story Script:</label>
-    <textarea id="storyInput" rows="4">My neighbor stole over $300 worth of my Amazon packages, so I finally left him a gift he will never forget. I filled an empty iPhone box with wet cat litter and a glitter bomb. Two minutes after he took it, he was screaming across the street! Do you think I went too far?</textarea>
-
-    <div class="btn-group">
-      <button class="play-btn" onclick="startVideo()">▶ Play & Record</button>
-      <button class="stop-btn" onclick="stopVideo()">⏹ Reset</button>
+    <div class="canvas-wrap">
+      <canvas id="videoCanvas" width="720" height="1280"></canvas>
     </div>
   </div>
 
-  <!-- 9:16 Video Frame -->
-  <div class="video-stage" id="stage">
-    <video id="bgVideo" loop muted playsinline></video>
-    <div class="overlay"></div>
+  <script>
+    const canvas = document.getElementById('videoCanvas');
+    const ctx = canvas.getContext('2d');
+    const scriptInput = document.getElementById('scriptInput');
+    const bgModeSelect = document.getElementById('bgMode');
+    const camStyleSelect = document.getElementById('camStyle');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const downloadLink = document.getElementById('downloadLink');
+    const statusText = document.getElementById('statusText');
 
-    <!-- Reddit Card -->
-    <div class="reddit-card" id="redditCard">
-      <div class="reddit-header">
-        <div class="reddit-icon">r/</div>
-        <div class="sub-info"><span class="sub-name" id="cardSub">r/PettyRevenge</span></div>
-      </div>
-      <div class="reddit-title" id="cardTitle">AITA for booby-trapping my Amazon package?</div>
-      <div class="reddit-footer">
-        <span>⬆ 14.2k</span>
-        <span>💬 1.8k</span>
-        <span>↗ Share</span>
-      </div>
-    </div>
+    let isPlaying = false;
+    let frameCount = 0;
+    let currentScene = 'brain';
+    let currentMood = 'calm';
+    let currentCaption = '';
+    let captionPopScale = 1.0;
+    let flashAlpha = 0;
+    let progressRatio = 0;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let captionTimers = [];
 
-    <!-- Subtitles -->
-    <div class="subtitle-box" id="subBox">
-      <div class="subtitle-word" id="subWord">READY</div>
-    </div>
-  </div>
+    const particles = Array.from({ length: 40 }, () => ({
+      x: Math.random() * 720,
+      y: Math.random() * 1280,
+      r: Math.random() * 4 + 2,
+      vx: (Math.random() - 0.5) * 1.8,
+      vy: (Math.random() - 0.5) * 1.8
+    }));
 
-<script>
-  const videoUpload = document.getElementById('videoUpload');
-  const bgVideo = document.getElementById('bgVideo');
-  const redditCard = document.getElementById('redditCard');
-  const subBox = document.getElementById('subBox');
-  const subWord = document.getElementById('subWord');
-  const controlPanel = document.getElementById('controlPanel');
-
-  videoUpload.addEventListener('change', function(e) {
-    const file = e.target.files[0];
-    if (file) {
-      bgVideo.src = URL.createObjectURL(file);
-    }
-  });
-
-  function startVideo() {
-    window.speechSynthesis.cancel();
-    const title = document.getElementById('titleInput').value;
-    const story = document.getElementById('storyInput').value;
-    document.getElementById('cardSub').innerText = document.getElementById('subInput').value;
-    document.getElementById('cardTitle').innerText = title;
-
-    // Hide controls for clean screen recording
-    controlPanel.style.display = 'none';
-    redditCard.style.display = 'block';
-    subBox.style.display = 'none';
-    bgVideo.play();
-
-    // Speak Title first while showing Reddit Card
-    const titleUtterance = new SpeechSynthesisUtterance(title);
-    titleUtterance.lang = 'en-US';
-    titleUtterance.rate = 1.1;
-
-    titleUtterance.onend = () => {
-      // Hide Reddit Card and start Story Subtitles
-      redditCard.style.display = 'none';
-      subBox.style.display = 'block';
-      speakStory(story);
-    };
-
-    window.speechSynthesis.speak(titleUtterance);
-  }
-
-  function speakStory(text) {
-    const words = text.split(/\s+/);
-    const storyUtterance = new SpeechSynthesisUtterance(text);
-    storyUtterance.lang = 'en-US';
-    storyUtterance.rate = 1.15;
-
-    let wordIndex = 0;
-    storyUtterance.onboundary = (event) => {
-      if (event.name === 'word') {
-        const currentWord = text.slice(event.charIndex).split(/\s+/)[0];
-        if (currentWord) subWord.innerText = currentWord;
+    function detectSceneAndMood(chunkText) {
+      const t = chunkText.toLowerCase();
+      let nextScene = currentScene;
+      if (bgModeSelect.value !== 'auto') {
+        nextScene = bgModeSelect.value;
+      } else {
+        if (/(brain|mind|memory|memories|think|psychology|habit|focus)/.test(t)) nextScene = 'brain';
+        else if (/(night|sleep|overthink|anxiety|stress|danger|fear|alone|dark)/.test(t)) nextScene = 'night';
+        else if (/(people|trust|lie|friend|love|ignore|crowd|someone|they)/.test(t)) nextScene = 'social';
+        else nextScene = 'subway';
       }
-    };
 
-    storyUtterance.onend = () => {
-      subWord.innerText = "COMMENT BELOW! 👇";
-      setTimeout(() => { controlPanel.style.display = 'block'; }, 2000);
-    };
+      if (nextScene !== currentScene) {
+        flashAlpha = 0.75; // Trigger transition flash
+        currentScene = nextScene;
+      }
 
-    window.speechSynthesis.speak(storyUtterance);
-  }
+      if (/(fake|danger|shock|worse|never|secret|lie|stop)/.test(t)) currentMood = 'shocked';
+      else if (/(think|brain|memory|overthink|why|wonder|mind)/.test(t)) currentMood = 'thinking';
+      else currentMood = 'calm';
 
-  function stopVideo() {
-    window.speechSynthesis.cancel();
-    bgVideo.pause();
-    controlPanel.style.display = 'block';
-    redditCard.style.display = 'block';
-    subBox.style.display = 'none';
-  }
-</script>
-</body>
-</html>
+      captionPopScale = 1.28; // Trigger caption bounce
+    }
+
+    function applyCameraTransform(t, mood) {
+      const style = camStyleSelect.value;
+      let zoom = 1.0;
+      let panX = 0;
+      let panY = 0;
+      let rot = 0;
+
+      if (style === 'cinematic') {
+        zoom = 1.04 + Math.sin(t * 0.025) * 0.05;
+        panX = Math.sin(t * 0.02) * 18;
+        panY = Math.cos(t * 0.018) * 12;
+        rot = Math.sin(t * 0.015) * 0.015;
+      } else if (style === 'handheld') {
+        zoom = 1.06;
+        panX = Math.sin(t * 0.13) * 12 + Math.cos(t * 0.27) * 6;
+        panY = Math.cos(t * 0.15) * 12 + Math.sin(t * 0.23) * 6;
+        rot = Math.sin(t * 0.11) * 0.02;
+      } else if (style === 'dramatic') {
+        zoom = mood === 'shocked' ? 1.18 : (1.03 + (t % 90) * 0.0012);
+        panY = mood === 'shocked' ? -30 : 0;
+      }
+
+      // Impact shake on shocked words
+      if (mood === 'shocked') {
+        panX += (Math.random() - 0.5) * 16;
+        panY += (Math.random() - 0.5) * 16;
+      }
+
+      ctx.translate(360 + panX, 640 + panY);
+      ctx.rotate(rot);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-360, -640);
+    }
+
+    function drawBackground(scene, t) {
+      if (scene === 'brain') {
+        const grad = ctx.createLinearGradient(0, 0, 0, 1280);
+        grad.addColorStop(0, '#061024');
+        grad.addColorStop(1, '#1e3a8a');
+        ctx.fillStyle = grad;
+        ctx.fillRect(-100, -100, 920, 1480);
+
+        // Rotating Motion Graphic HUD Rings
+        ctx.save();
+        ctx.translate(360, 580);
+        ctx.rotate(t * 0.01);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([25, 15]);
+        ctx.beginPath(); ctx.arc(0, 0, 260, 0, Math.PI * 2); ctx.stroke();
+        ctx.rotate(-t * 0.025);
+        ctx.beginPath(); ctx.arc(0, 0, 320, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+
+        // Neural network nodes
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.3)';
+        ctx.lineWidth = 2;
+        particles.forEach((p, i) => {
+          p.x += p.vx; p.y += p.vy;
+          if (p.x < 0 || p.x > 720) p.vx *= -1;
+          if (p.y < 0 || p.y > 1280) p.vy *= -1;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fill();
+          for (let j = i + 1; j < particles.length; j++) {
+            const p2 = particles[j];
+            const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
+            if (dist < 140) {
+              ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+            }
+          }
+        });
+      } else if (scene === 'night') {
+        const grad = ctx.createLinearGradient(0, 0, 0, 1280);
+        grad.addColorStop(0, '#09090b');
+        grad.addColorStop(1, '#3b0764');
+        ctx.fillStyle = grad;
+        ctx.fillRect(-100, -100, 920, 1480);
+
+        // Window with moon
+        ctx.fillStyle = '#1e1b4b';
+        ctx.fillRect(80, 150, 240, 320);
+        ctx.strokeStyle = '#818cf8';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(80, 150, 240, 320);
+        ctx.beginPath(); ctx.arc(230, 230, 38, 0, Math.PI * 2);
+        ctx.fillStyle = '#fef08a'; ctx.fill();
+
+        // Fast Ticking Anxiety Clock
+        ctx.beginPath(); ctx.arc(540, 250, 68, 0, Math.PI * 2);
+        ctx.fillStyle = '#18181b'; ctx.fill();
+        ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 6; ctx.stroke();
+        const angle = (t * 0.14) % (Math.PI * 2);
+        ctx.beginPath(); ctx.moveTo(540, 250);
+        ctx.lineTo(540 + Math.cos(angle) * 50, 250 + Math.sin(angle) * 50);
+        ctx.strokeStyle = '#ffffff'; ctx.stroke();
+      } else if (scene === 'social') {
+        const grad = ctx.createLinearGradient(0, 0, 0, 1280);
+        grad.addColorStop(0, '#0f172a');
+        grad.addColorStop(1, '#334155');
+        ctx.fillStyle = grad;
+        ctx.fillRect(-100, -100, 920, 1480);
+
+        for (let i = 0; i < 5; i++) {
+          const bx = 90 + i * 135 + Math.sin(t * 0.04 + i) * 14;
+          const by = 520 + (i % 2) * 35;
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.65)';
+          ctx.beginPath(); ctx.arc(bx, by - 70, 38, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.roundRect(bx - 45, by - 25, 90, 180, 30); ctx.fill();
+        }
+      } else {
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-100, -100, 920, 1480);
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(50, 180, 620, 380);
+        const scrollX = (t * 18) % 750;
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(670 - scrollX, 320, 110, 18);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(980 - scrollX, 260, 140, 24);
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 14;
+        ctx.strokeRect(50, 180, 620, 380);
+      }
+    }
+
+    function draw3DMannequin(t, mood) {
+      const bob = Math.sin(t * 0.09) * 10;
+      const cx = 360;
+      const cy = 740 + bob;
+
+      function draw3DPart(x, y, w, h, radius) {
+        const g = ctx.createRadialGradient(x - w * 0.25, y - h * 0.25, 10, x, y, Math.max(w, h));
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.65, '#e2e8f0');
+        g.addColorStop(1, '#475569');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.roundRect(x - w / 2, y - h / 2, w, h, radius);
+        ctx.fill();
+      }
+
+      // Torso & Neck
+      draw3DPart(cx, cy + 95, 175, 240, 65);
+      draw3DPart(cx, cy - 35, 48, 55, 20);
+
+      // Animated Arms
+      const armWave = mood === 'thinking' ? -48 : Math.sin(t * 0.09) * 12;
+      ctx.save();
+      ctx.translate(cx - 105, cy + 25);
+      ctx.rotate((-12 + armWave * 0.25) * Math.PI / 180);
+      draw3DPart(0, 85, 52, 180, 26);
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(cx + 105, cy + 25);
+      ctx.rotate((12 + armWave) * Math.PI / 180);
+      draw3DPart(0, 85, 52, 180, 26);
+      ctx.restore();
+
+      // 3D Head
+      const headGrad = ctx.createRadialGradient(cx - 35, cy - 185, 15, cx, cy - 150, 120);
+      headGrad.addColorStop(0, '#ffffff');
+      headGrad.addColorStop(0.7, '#e2e8f0');
+      headGrad.addColorStop(1, '#334155');
+      ctx.fillStyle = headGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy - 150, 105, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Facial Expressions
+      ctx.strokeStyle = '#0f172a';
+      ctx.fillStyle = '#0f172a';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+
+      if (mood === 'shocked') {
+        ctx.beginPath(); ctx.arc(cx - 35, cy - 160, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx + 35, cy - 160, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(cx, cy - 110, 17, 24, 0, 0, Math.PI * 2); ctx.stroke();
+      } else if (mood === 'thinking') {
+        ctx.beginPath(); ctx.moveTo(cx - 52, cy - 185); ctx.lineTo(cx - 20, cy - 190); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 20, cy - 180); ctx.lineTo(cx + 52, cy - 172); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx - 35, cy - 160, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx + 35, cy - 160, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(cx - 20, cy - 115); ctx.quadraticCurveTo(cx + 5, cy - 122, cx + 25, cy - 110); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(cx - 35, cy - 158, 14, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx + 35, cy - 158, 14, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy - 122, 22, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+      }
+    }
+
+    function drawMotionGraphicsHUD(t) {
+      // 1. Top Retention Progress Bar
+      ctx.fillStyle = 'rgba(255,255,255,0.15)';
+      ctx.fillRect(0, 0, 720, 12);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(0, 0, 720 * progressRatio, 12);
+
+      // 2. Live Audio Waveform Visualizer at Bottom
+      const bars = 24;
+      const barWidth = 10;
+      const gap = 8;
+      const totalW = bars * (barWidth + gap);
+      const startX = (720 - totalW) / 2;
+      for (let i = 0; i < bars; i++) {
+        const wave = isPlaying
+          ? Math.abs(Math.sin(t * 0.25 + i * 0.6)) * 38 + 8
+          : 8;
+        ctx.fillStyle = i % 2 === 0 ? '#38bdf8' : '#facc15';
+        ctx.beginPath();
+        ctx.roundRect(startX + i * (barWidth + gap), 1215 - wave / 2, barWidth, wave, 5);
+        ctx.fill();
+      }
+
+      // 3. Cinematic Vignette Border
+      const vig = ctx.createRadialGradient(360, 640, 320, 360, 640, 780);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, 'rgba(0,0,0,0.55)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, 720, 1280);
+
+      // 4. Transition Flash Overlay
+      if (flashAlpha > 0.01) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${flashAlpha})`;
+        ctx.fillRect(0, 0, 720, 1280);
+        flashAlpha *= 0.84;
+      }
+    }
+
+    function drawCaptions(text) {
+      if (!text) return;
+      captionPopScale += (1.0 - captionPopScale) * 0.22; // Smooth bounce settle
+
+      ctx.save();
+      ctx.translate(360, 1020);
+      ctx.scale(captionPopScale, captionPopScale);
+      ctx.font = '900 54px "Arial Black", Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const words = text.toUpperCase().split(' ');
+      const lines = [];
+      let line = '';
+      for (let w of words) {
+        if ((line + w).length > 16) {
+          lines.push(line.trim());
+          line = w + ' ';
+        } else {
+          line += w + ' ';
+        }
+      }
+      if (line) lines.push(line.trim());
+
+      const startY = -(lines.length - 1) * 32;
+      lines.forEach((l, idx) => {
+        const y = startY + idx * 66;
+        ctx.lineWidth = 13;
+        ctx.strokeStyle = '#000000';
+        ctx.strokeText(l, 0, y);
+        ctx.fillStyle = idx === lines.length - 1 ? '#facc15' : '#ffffff';
+        ctx.fillText(l, 0, y);
+      });
+      ctx.restore();
+    }
+
+    function renderLoop() {
+      frameCount++;
+      ctx.save();
+      applyCameraTransform(frameCount, currentMood);
+      drawBackground(currentScene, frameCount);
+      draw3DMannequin(frameCount, currentMood);
+      ctx.restore();
+
+      drawMotionGraphicsHUD(frameCount);
+      drawCaptions(currentCaption);
+
+      if (isPlaying) requestAnimationFrame(renderLoop);
+    }
+
+    function stopAll() {
+      isPlaying = false;
+      window.speechSynthesis.cancel();
+      captionTimers.forEach(clearTimeout);
+      captionTimers = [];
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      }
+      statusText.textContent = 'Finished! Tap Download Video below to save.';
+    }
+
+    startBtn.addEventListener('click', () => {
+      const fullText = scriptInput.value.trim();
+      if (!fullText) return alert('Please enter a script first!');
+
+      stopAll();
+      downloadLink.style.display = 'none';
+      recordedChunks = [];
+      isPlaying = true;
+      frameCount = 0;
+      progressRatio = 0;
+
+      try {
+        const stream = canvas.captureStream(30);
+        const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+          ? 'video/webm;codecs=vp9'
+          : 'video/webm';
+        mediaRecorder = new MediaRecorder(stream, { mimeType: mime });
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+        };
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(recordedChunks, { type: 'video/webm' });
+          const url = URL.createObjectURL(blob);
+          downloadLink.href = url;
+          downloadLink.download = `motion-psych-short-${Date.now()}.webm`;
+          downloadLink.style.display = 'block';
+        };
+        mediaRecorder.start();
+      } catch (err) {
+        console.warn('Recording fallback:', err);
+      }
+
+      const allWords = fullText.split(/\s+/);
+      const chunks = [];
+      for (let i = 0; i < allWords.length; i += 4) {
+        chunks.push(allWords.slice(i, i + 4).join(' '));
+      }
+
+      const rate = 1.08;
+      const utterance = new SpeechSynthesisUtterance(fullText);
+      const voices = window.speechSynthesis.getVoices();
+      const usVoice = voices.find(v => v.lang.includes('en-US')) || voices[0];
+      if (usVoice) utterance.voice = usVoice;
+      utterance.rate = rate;
+
+      const estimatedTotalMs = (allWords.length / (2.6 * rate)) * 1000;
+      const chunkDuration = estimatedTotalMs / chunks.length;
+
+      chunks.forEach((chunk, index) => {
+        const timer = setTimeout(() => {
+          if (!isPlaying) return;
+          currentCaption = chunk;
+          progressRatio = (index + 1) / chunks.length;
+          detectSceneAndMood(chunk);
+        }, index * chunkDuration);
+
+   
