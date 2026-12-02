@@ -3,64 +3,65 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pro 3D Mannequin Motion Shorts Maker</title>
+  <title>3D Mannequin Video Generator (Mobile Fixed)</title>
   <style>
-    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
     body {
-      margin: 0; padding: 15px; background: #090d16; color: #f8fafc;
+      margin: 0; padding: 14px; background: #090d16; color: #f8fafc;
       display: flex; flex-direction: column; align-items: center;
     }
-    h2 { margin: 5px 0 12px; font-size: 1.2rem; text-align: center; color: #38bdf8; }
-    .container { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 10px; }
+    h2 { margin: 4px 0 10px; font-size: 1.2rem; text-align: center; color: #38bdf8; }
+    .container { width: 100%; max-width: 430px; display: flex; flex-direction: column; gap: 10px; }
     textarea {
-      width: 100%; height: 105px; padding: 12px; border-radius: 10px;
-      border: 1px solid #334155; background: #1e293b; color: #fff;
-      font-size: 0.95rem; resize: vertical;
+      width: 100%; height: 100px; padding: 10px; border-radius: 10px;
+      border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 0.92rem;
     }
     .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     select, button {
-      padding: 11px; border-radius: 10px; border: none; font-weight: bold;
-      font-size: 0.9rem; cursor: pointer;
+      padding: 12px; border-radius: 10px; border: none; font-weight: bold; font-size: 0.9rem; cursor: pointer;
     }
     select { background: #1e293b; color: #f8fafc; border: 1px solid #334155; }
     .btn-play { background: #22c55e; color: #052e16; }
     .btn-stop { background: #ef4444; color: #fff; }
-    .btn-dl { background: #3b82f6; color: #fff; grid-column: span 2; display: none; text-align: center; text-decoration: none; }
+    .btn-dl {
+      background: #3b82f6; color: #fff; grid-column: span 2; display: none;
+      text-align: center; text-decoration: none; padding: 13px; border-radius: 10px; font-weight: bold;
+    }
     .canvas-wrap {
       width: 100%; display: flex; justify-content: center;
       background: #020617; border-radius: 14px; padding: 8px; border: 1px solid #1e293b;
     }
     canvas {
-      width: 100%; max-width: 340px; aspect-ratio: 9 / 16;
+      width: 100%; max-width: 320px; aspect-ratio: 9 / 16;
       border-radius: 10px; background: #000;
     }
-    .status { font-size: 0.85rem; text-align: center; color: #94a3b8; }
+    .status { font-size: 0.85rem; text-align: center; color: #facc15; font-weight: 600; }
   </style>
 </head>
 <body>
-  <h2>🎬 Pro 3D Mannequin Motion Shorts</h2>
+  <h2>🎬 3D Mannequin Motion Shorts</h2>
   <div class="container">
-    <textarea id="scriptInput" placeholder="Enter your Psychology fact script here...">Your brain actually rewrites your memories every single time you remember them. That means the childhood memory you trust the most might be completely fake. Even worse, when you overthink at night, your mind treats fake scenarios like real danger.</textarea>
+    <textarea id="scriptInput" placeholder="Type your Psychology script here...">Your brain actually rewrites your memories every single time you remember them. That means the childhood memory you trust the most might be completely fake. Even worse, when you overthink at night, your mind treats fake scenarios like real danger.</textarea>
 
     <div class="controls">
       <select id="bgMode">
-        <option value="auto">✨ Auto-Change BG (Smart)</option>
+        <option value="auto">✨ Auto-Change BG</option>
         <option value="brain">🧠 Brain & Neurons</option>
         <option value="night">🌙 Overthinking Night</option>
         <option value="social">👥 Crowd & Social</option>
         <option value="subway">🚆 Subway Train</option>
       </select>
       <select id="camStyle">
-        <option value="cinematic">🎥 Cam: Cinematic Zoom+Pan</option>
-        <option value="handheld">📹 Cam: Handheld Vlog Shake</option>
-        <option value="dramatic">⚡ Cam: Dramatic Punch-In</option>
+        <option value="cinematic">🎥 Cam: Cinematic Zoom</option>
+        <option value="handheld">📹 Cam: Handheld Shake</option>
+        <option value="dramatic">⚡ Cam: Punch-In</option>
       </select>
-      <button class="btn-play" id="startBtn">▶ Play & Record</button>
+      <button class="btn-play" id="startBtn">▶ Create & Record Video</button>
       <button class="btn-stop" id="stopBtn">⏹ Stop</button>
-      <a id="downloadLink" class="btn-dl">⬇ Download Video (.webm)</a>
+      <a id="downloadLink" class="btn-dl">⬇ Save Video to Phone</a>
     </div>
 
-    <div class="status" id="statusText">Ready! Tap "Play & Record" for Motion Graphics video.</div>
+    <div class="status" id="statusText">Ready! Tap "Create & Record Video".</div>
 
     <div class="canvas-wrap">
       <canvas id="videoCanvas" width="720" height="1280"></canvas>
@@ -79,6 +80,7 @@
     const statusText = document.getElementById('statusText');
 
     let isPlaying = false;
+    let animId = null;
     let frameCount = 0;
     let currentScene = 'brain';
     let currentMood = 'calm';
@@ -88,9 +90,11 @@
     let progressRatio = 0;
     let mediaRecorder = null;
     let recordedChunks = [];
-    let captionTimers = [];
+    let startTime = 0;
+    let totalDurationMs = 10000;
+    let chunks = [];
 
-    const particles = Array.from({ length: 40 }, () => ({
+    const particles = Array.from({ length: 35 }, () => ({
       x: Math.random() * 720,
       y: Math.random() * 1280,
       r: Math.random() * 4 + 2,
@@ -111,43 +115,37 @@
       }
 
       if (nextScene !== currentScene) {
-        flashAlpha = 0.75; // Trigger transition flash
+        flashAlpha = 0.7;
         currentScene = nextScene;
       }
 
       if (/(fake|danger|shock|worse|never|secret|lie|stop)/.test(t)) currentMood = 'shocked';
       else if (/(think|brain|memory|overthink|why|wonder|mind)/.test(t)) currentMood = 'thinking';
       else currentMood = 'calm';
-
-      captionPopScale = 1.28; // Trigger caption bounce
     }
 
     function applyCameraTransform(t, mood) {
       const style = camStyleSelect.value;
-      let zoom = 1.0;
-      let panX = 0;
-      let panY = 0;
-      let rot = 0;
+      let zoom = 1.0, panX = 0, panY = 0, rot = 0;
 
       if (style === 'cinematic') {
-        zoom = 1.04 + Math.sin(t * 0.025) * 0.05;
-        panX = Math.sin(t * 0.02) * 18;
-        panY = Math.cos(t * 0.018) * 12;
+        zoom = 1.05 + Math.sin(t * 0.03) * 0.05;
+        panX = Math.sin(t * 0.025) * 18;
+        panY = Math.cos(t * 0.02) * 12;
         rot = Math.sin(t * 0.015) * 0.015;
       } else if (style === 'handheld') {
-        zoom = 1.06;
-        panX = Math.sin(t * 0.13) * 12 + Math.cos(t * 0.27) * 6;
-        panY = Math.cos(t * 0.15) * 12 + Math.sin(t * 0.23) * 6;
-        rot = Math.sin(t * 0.11) * 0.02;
-      } else if (style === 'dramatic') {
-        zoom = mood === 'shocked' ? 1.18 : (1.03 + (t % 90) * 0.0012);
-        panY = mood === 'shocked' ? -30 : 0;
+        zoom = 1.07;
+        panX = Math.sin(t * 0.14) * 12;
+        panY = Math.cos(t * 0.16) * 12;
+        rot = Math.sin(t * 0.12) * 0.02;
+      } else {
+        zoom = mood === 'shocked' ? 1.18 : 1.05;
+        panY = mood === 'shocked' ? -25 : 0;
       }
 
-      // Impact shake on shocked words
       if (mood === 'shocked') {
-        panX += (Math.random() - 0.5) * 16;
-        panY += (Math.random() - 0.5) * 16;
+        panX += (Math.random() - 0.5) * 14;
+        panY += (Math.random() - 0.5) * 14;
       }
 
       ctx.translate(360 + panX, 640 + panY);
@@ -164,33 +162,26 @@
         ctx.fillStyle = grad;
         ctx.fillRect(-100, -100, 920, 1480);
 
-        // Rotating Motion Graphic HUD Rings
         ctx.save();
         ctx.translate(360, 580);
-        ctx.rotate(t * 0.01);
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
+        ctx.rotate(t * 0.012);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
         ctx.lineWidth = 4;
         ctx.setLineDash([25, 15]);
         ctx.beginPath(); ctx.arc(0, 0, 260, 0, Math.PI * 2); ctx.stroke();
-        ctx.rotate(-t * 0.025);
-        ctx.beginPath(); ctx.arc(0, 0, 320, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
 
-        // Neural network nodes
         ctx.strokeStyle = 'rgba(56, 189, 248, 0.3)';
         ctx.lineWidth = 2;
         particles.forEach((p, i) => {
           p.x += p.vx; p.y += p.vy;
           if (p.x < 0 || p.x > 720) p.vx *= -1;
           if (p.y < 0 || p.y > 1280) p.vy *= -1;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fillStyle = '#38bdf8';
-          ctx.fill();
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = '#38bdf8'; ctx.fill();
           for (let j = i + 1; j < particles.length; j++) {
             const p2 = particles[j];
-            const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
-            if (dist < 140) {
+            if (Math.hypot(p.x - p2.x, p.y - p2.y) < 130) {
               ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
             }
           }
@@ -202,20 +193,17 @@
         ctx.fillStyle = grad;
         ctx.fillRect(-100, -100, 920, 1480);
 
-        // Window with moon
         ctx.fillStyle = '#1e1b4b';
         ctx.fillRect(80, 150, 240, 320);
-        ctx.strokeStyle = '#818cf8';
-        ctx.lineWidth = 8;
+        ctx.strokeStyle = '#818cf8'; ctx.lineWidth = 8;
         ctx.strokeRect(80, 150, 240, 320);
         ctx.beginPath(); ctx.arc(230, 230, 38, 0, Math.PI * 2);
         ctx.fillStyle = '#fef08a'; ctx.fill();
 
-        // Fast Ticking Anxiety Clock
         ctx.beginPath(); ctx.arc(540, 250, 68, 0, Math.PI * 2);
         ctx.fillStyle = '#18181b'; ctx.fill();
         ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 6; ctx.stroke();
-        const angle = (t * 0.14) % (Math.PI * 2);
+        const angle = (t * 0.15) % (Math.PI * 2);
         ctx.beginPath(); ctx.moveTo(540, 250);
         ctx.lineTo(540 + Math.cos(angle) * 50, 250 + Math.sin(angle) * 50);
         ctx.strokeStyle = '#ffffff'; ctx.stroke();
@@ -243,16 +231,14 @@
         ctx.fillRect(670 - scrollX, 320, 110, 18);
         ctx.fillStyle = '#38bdf8';
         ctx.fillRect(980 - scrollX, 260, 140, 24);
-        ctx.strokeStyle = '#64748b';
-        ctx.lineWidth = 14;
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 14;
         ctx.strokeRect(50, 180, 620, 380);
       }
     }
 
     function draw3DMannequin(t, mood) {
-      const bob = Math.sin(t * 0.09) * 10;
-      const cx = 360;
-      const cy = 740 + bob;
+      const bob = Math.sin(t * 0.1) * 10;
+      const cx = 360, cy = 740 + bob;
 
       function draw3DPart(x, y, w, h, radius) {
         const g = ctx.createRadialGradient(x - w * 0.25, y - h * 0.25, 10, x, y, Math.max(w, h));
@@ -265,12 +251,10 @@
         ctx.fill();
       }
 
-      // Torso & Neck
       draw3DPart(cx, cy + 95, 175, 240, 65);
       draw3DPart(cx, cy - 35, 48, 55, 20);
 
-      // Animated Arms
-      const armWave = mood === 'thinking' ? -48 : Math.sin(t * 0.09) * 12;
+      const armWave = mood === 'thinking' ? -48 : Math.sin(t * 0.1) * 12;
       ctx.save();
       ctx.translate(cx - 105, cy + 25);
       ctx.rotate((-12 + armWave * 0.25) * Math.PI / 180);
@@ -283,21 +267,14 @@
       draw3DPart(0, 85, 52, 180, 26);
       ctx.restore();
 
-      // 3D Head
       const headGrad = ctx.createRadialGradient(cx - 35, cy - 185, 15, cx, cy - 150, 120);
       headGrad.addColorStop(0, '#ffffff');
       headGrad.addColorStop(0.7, '#e2e8f0');
       headGrad.addColorStop(1, '#334155');
       ctx.fillStyle = headGrad;
-      ctx.beginPath();
-      ctx.arc(cx, cy - 150, 105, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy - 150, 105, 0, Math.PI * 2); ctx.fill();
 
-      // Facial Expressions
-      ctx.strokeStyle = '#0f172a';
-      ctx.fillStyle = '#0f172a';
-      ctx.lineWidth = 6;
-      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#0f172a'; ctx.fillStyle = '#0f172a'; ctx.lineWidth = 6; ctx.lineCap = 'round';
 
       if (mood === 'shocked') {
         ctx.beginPath(); ctx.arc(cx - 35, cy - 160, 12, 0, Math.PI * 2); ctx.fill();
@@ -317,36 +294,21 @@
     }
 
     function drawMotionGraphicsHUD(t) {
-      // 1. Top Retention Progress Bar
       ctx.fillStyle = 'rgba(255,255,255,0.15)';
       ctx.fillRect(0, 0, 720, 12);
       ctx.fillStyle = '#facc15';
       ctx.fillRect(0, 0, 720 * progressRatio, 12);
 
-      // 2. Live Audio Waveform Visualizer at Bottom
-      const bars = 24;
-      const barWidth = 10;
-      const gap = 8;
-      const totalW = bars * (barWidth + gap);
-      const startX = (720 - totalW) / 2;
+      const bars = 24, barWidth = 10, gap = 8;
+      const startX = (720 - bars * (barWidth + gap)) / 2;
       for (let i = 0; i < bars; i++) {
-        const wave = isPlaying
-          ? Math.abs(Math.sin(t * 0.25 + i * 0.6)) * 38 + 8
-          : 8;
+        const wave = isPlaying ? Math.abs(Math.sin(t * 0.25 + i * 0.6)) * 38 + 8 : 8;
         ctx.fillStyle = i % 2 === 0 ? '#38bdf8' : '#facc15';
         ctx.beginPath();
         ctx.roundRect(startX + i * (barWidth + gap), 1215 - wave / 2, barWidth, wave, 5);
         ctx.fill();
       }
 
-      // 3. Cinematic Vignette Border
-      const vig = ctx.createRadialGradient(360, 640, 320, 360, 640, 780);
-      vig.addColorStop(0, 'rgba(0,0,0,0)');
-      vig.addColorStop(1, 'rgba(0,0,0,0.55)');
-      ctx.fillStyle = vig;
-      ctx.fillRect(0, 0, 720, 1280);
-
-      // 4. Transition Flash Overlay
       if (flashAlpha > 0.01) {
         ctx.fillStyle = `rgba(255, 255, 255, ${flashAlpha})`;
         ctx.fillRect(0, 0, 720, 1280);
@@ -356,7 +318,7 @@
 
     function drawCaptions(text) {
       if (!text) return;
-      captionPopScale += (1.0 - captionPopScale) * 0.22; // Smooth bounce settle
+      captionPopScale += (1.0 - captionPopScale) * 0.22;
 
       ctx.save();
       ctx.translate(360, 1020);
@@ -390,8 +352,22 @@
       ctx.restore();
     }
 
-    function renderLoop() {
+    let lastChunkIdx = -1;
+
+    function animateFrame(now) {
+      if (!isPlaying) return;
       frameCount++;
+      const elapsed = now - startTime;
+      progressRatio = Math.min(1, elapsed / totalDurationMs);
+
+      const chunkIdx = Math.min(chunks.length - 1, Math.floor(progressRatio * chunks.length));
+      if (chunkIdx !== lastChunkIdx) {
+        lastChunkIdx = chunkIdx;
+        currentCaption = chunks[chunkIdx];
+        captionPopScale = 1.28;
+        detectSceneAndMood(currentCaption);
+      }
+
       ctx.save();
       applyCameraTransform(frameCount, currentMood);
       drawBackground(currentScene, frameCount);
@@ -401,74 +377,78 @@
       drawMotionGraphicsHUD(frameCount);
       drawCaptions(currentCaption);
 
-      if (isPlaying) requestAnimationFrame(renderLoop);
+      if (elapsed >= totalDurationMs) {
+        stopRecording();
+      } else {
+        animId = requestAnimationFrame(animateFrame);
+      }
     }
 
-    function stopAll() {
+    function stopRecording() {
       isPlaying = false;
-      window.speechSynthesis.cancel();
-      captionTimers.forEach(clearTimeout);
-      captionTimers = [];
+      if (animId) cancelAnimationFrame(animId);
       if (mediaRecorder && mediaRecorder.state !== 'inactive') {
         mediaRecorder.stop();
       }
-      statusText.textContent = 'Finished! Tap Download Video below to save.';
+      statusText.textContent = '✅ Video Ready! Tap "Save Video to Phone" below.';
     }
 
     startBtn.addEventListener('click', () => {
       const fullText = scriptInput.value.trim();
-      if (!fullText) return alert('Please enter a script first!');
+      if (!fullText) return alert('Please type a script first!');
 
-      stopAll();
+      if (isPlaying) stopRecording();
       downloadLink.style.display = 'none';
       recordedChunks = [];
-      isPlaying = true;
+      lastChunkIdx = -1;
       frameCount = 0;
-      progressRatio = 0;
-
-      try {
-        const stream = canvas.captureStream(30);
-        const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
-          ? 'video/webm;codecs=vp9'
-          : 'video/webm';
-        mediaRecorder = new MediaRecorder(stream, { mimeType: mime });
-        mediaRecorder.ondataavailable = (e) => {
-          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
-        };
-        mediaRecorder.onstop = () => {
-          const blob = new Blob(recordedChunks, { type: 'video/webm' });
-          const url = URL.createObjectURL(blob);
-          downloadLink.href = url;
-          downloadLink.download = `motion-psych-short-${Date.now()}.webm`;
-          downloadLink.style.display = 'block';
-        };
-        mediaRecorder.start();
-      } catch (err) {
-        console.warn('Recording fallback:', err);
-      }
 
       const allWords = fullText.split(/\s+/);
-      const chunks = [];
+      chunks = [];
       for (let i = 0; i < allWords.length; i += 4) {
         chunks.push(allWords.slice(i, i + 4).join(' '));
       }
 
-      const rate = 1.08;
-      const utterance = new SpeechSynthesisUtterance(fullText);
-      const voices = window.speechSynthesis.getVoices();
-      const usVoice = voices.find(v => v.lang.includes('en-US')) || voices[0];
-      if (usVoice) utterance.voice = usVoice;
-      utterance.rate = rate;
+      totalDurationMs = Math.max(5000, chunks.length * 1400);
 
-      const estimatedTotalMs = (allWords.length / (2.6 * rate)) * 1000;
-      const chunkDuration = estimatedTotalMs / chunks.length;
+      try {
+        const stream = canvas.captureStream(30);
+        let options = {};
+        if (MediaRecorder.isTypeSupported('video/mp4')) {
+          options = { mimeType: 'video/mp4' };
+        } else if (MediaRecorder.isTypeSupported('video/webm')) {
+          options = { mimeType: 'video/webm' };
+        }
+        mediaRecorder = new MediaRecorder(stream, options);
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+        };
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'video/webm' });
+          const url = URL.createObjectURL(blob);
+          const ext = (mediaRecorder.mimeType || '').includes('mp4') ? 'mp4' : 'webm';
+          downloadLink.href = url;
+          downloadLink.download = `3d-mannequin-short.${ext}`;
+          downloadLink.style.display = 'block';
+        };
+        mediaRecorder.start(200);
+      } catch (err) {
+        statusText.textContent = 'Playing preview (Use phone screen recorder if download fails).';
+      }
 
-      chunks.forEach((chunk, index) => {
-        const timer = setTimeout(() => {
-          if (!isPlaying) return;
-          currentCaption = chunk;
-          progressRatio = (index + 1) / chunks.length;
-          detectSceneAndMood(chunk);
-        }, index * chunkDuration);
+      isPlaying = true;
+      startTime = performance.now();
+      statusText.textContent = '🔴 Creating video... Please wait ~' + Math.round(totalDurationMs / 1000) + 's';
+      animId = requestAnimationFrame(animateFrame);
+    });
 
-   
+    stopBtn.addEventListener('click', stopRecording);
+
+    // Draw initial preview
+    drawBackground('brain', 0);
+    draw3DMannequin(0, 'thinking');
+    drawMotionGraphicsHUD(0);
+    drawCaptions('PSYCHOLOGY FACT');
+  </script>
+</body>
+</html>
