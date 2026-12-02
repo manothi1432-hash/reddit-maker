@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reddit Shorts Maker</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+  body { background: #111; color: #fff; display: flex; flex-direction: column; align-items: center; padding: 15px; }
+  
+  /* Controls Section */
+  .controls { width: 100%; max-width: 400px; background: #1e1e1e; padding: 15px; border-radius: 12px; margin-bottom: 20px; }
+  .controls input, .controls textarea { width: 100%; padding: 10px; margin: 6px 0 12px; border-radius: 8px; border: 1px solid #333; background: #2a2a2a; color: #fff; font-size: 14px; }
+  .controls label { font-size: 12px; color: #aaa; font-weight: bold; }
+  .btn-group { display: flex; gap: 10px; }
+  button { flex: 1; padding: 12px; border: none; border-radius: 8px; font-weight: bold; font-size: 15px; cursor: pointer; }
+  .play-btn { background: #ff4500; color: white; }
+  .stop-btn { background: #444; color: white; }
+
+  /* 9:16 Video Canvas */
+  .video-stage {
+    position: relative;
+    width: 360px;
+    height: 640px;
+    background: #000;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  #bgVideo { position: absolute; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+  .overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.25); z-index: 2; }
+
+  /* Reddit Card */
+  .reddit-card {
+    position: relative;
+    z-index: 3;
+    width: 88%;
+    background: #1a1a1b;
+    border: 1px solid #343536;
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  .reddit-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .reddit-icon { width: 28px; height: 28px; background: #ff4500; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 14px; }
+  .sub-info { font-size: 12px; color: #818384; }
+  .sub-name { color: #d7dadc; font-weight: bold; }
+  .reddit-title { font-size: 17px; font-weight: 800; line-height: 1.35; color: #fff; margin-bottom: 12px; }
+  .reddit-footer { display: flex; gap: 15px; font-size: 12px; color: #818384; font-weight: bold; }
+
+  /* Animated Subtitles */
+  .subtitle-box {
+    position: relative;
+    z-index: 4;
+    width: 85%;
+    text-align: center;
+    display: none;
+  }
+  .subtitle-word {
+    font-size: 34px;
+    font-weight: 900;
+    text-transform: uppercase;
+    color: #ffe600;
+    text-shadow: 3px 3px 0px #000, -2px -2px 0px #000, 2px -2px 0px #000, -2px 2px 0px #000;
+    animation: pop 0.15s ease-out;
+  }
+  @keyframes pop { 0% { transform: scale(0.7); } 100% { transform: scale(1.05); } }
+</style>
+</head>
+<body>
+
+  <div class="controls" id="controlPanel">
+    <label>1. Background Video (Your Hydraulic Press / Gameplay):</label>
+    <input type="file" id="videoUpload" accept="video/*">
+
+    <label>2. Subreddit & Username:</label>
+    <input type="text" id="subInput" value="r/PettyRevenge • u/Throwaway_99">
+
+    <label>3. Reddit Post Title (Hook):</label>
+    <input type="text" id="titleInput" value="AITA for booby-trapping my Amazon package after my neighbor kept stealing them?">
+
+    <label>4. Full Story Script:</label>
+    <textarea id="storyInput" rows="4">My neighbor stole over $300 worth of my Amazon packages, so I finally left him a gift he will never forget. I filled an empty iPhone box with wet cat litter and a glitter bomb. Two minutes after he took it, he was screaming across the street! Do you think I went too far?</textarea>
+
+    <div class="btn-group">
+      <button class="play-btn" onclick="startVideo()">▶ Play & Record</button>
+      <button class="stop-btn" onclick="stopVideo()">⏹ Reset</button>
+    </div>
+  </div>
+
+  <!-- 9:16 Video Frame -->
+  <div class="video-stage" id="stage">
+    <video id="bgVideo" loop muted playsinline></video>
+    <div class="overlay"></div>
+
+    <!-- Reddit Card -->
+    <div class="reddit-card" id="redditCard">
+      <div class="reddit-header">
+        <div class="reddit-icon">r/</div>
+        <div class="sub-info"><span class="sub-name" id="cardSub">r/PettyRevenge</span></div>
+      </div>
+      <div class="reddit-title" id="cardTitle">AITA for booby-trapping my Amazon package?</div>
+      <div class="reddit-footer">
+        <span>⬆ 14.2k</span>
+        <span>💬 1.8k</span>
+        <span>↗ Share</span>
+      </div>
+    </div>
+
+    <!-- Subtitles -->
+    <div class="subtitle-box" id="subBox">
+      <div class="subtitle-word" id="subWord">READY</div>
+    </div>
+  </div>
+
+<script>
+  const videoUpload = document.getElementById('videoUpload');
+  const bgVideo = document.getElementById('bgVideo');
+  const redditCard = document.getElementById('redditCard');
+  const subBox = document.getElementById('subBox');
+  const subWord = document.getElementById('subWord');
+  const controlPanel = document.getElementById('controlPanel');
+
+  videoUpload.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+      bgVideo.src = URL.createObjectURL(file);
+    }
+  });
+
+  function startVideo() {
+    window.speechSynthesis.cancel();
+    const title = document.getElementById('titleInput').value;
+    const story = document.getElementById('storyInput').value;
+    document.getElementById('cardSub').innerText = document.getElementById('subInput').value;
+    document.getElementById('cardTitle').innerText = title;
+
+    // Hide controls for clean screen recording
+    controlPanel.style.display = 'none';
+    redditCard.style.display = 'block';
+    subBox.style.display = 'none';
+    bgVideo.play();
+
+    // Speak Title first while showing Reddit Card
+    const titleUtterance = new SpeechSynthesisUtterance(title);
+    titleUtterance.lang = 'en-US';
+    titleUtterance.rate = 1.1;
+
+    titleUtterance.onend = () => {
+      // Hide Reddit Card and start Story Subtitles
+      redditCard.style.display = 'none';
+      subBox.style.display = 'block';
+      speakStory(story);
+    };
+
+    window.speechSynthesis.speak(titleUtterance);
+  }
+
+  function speakStory(text) {
+    const words = text.split(/\s+/);
+    const storyUtterance = new SpeechSynthesisUtterance(text);
+    storyUtterance.lang = 'en-US';
+    storyUtterance.rate = 1.15;
+
+    let wordIndex = 0;
+    storyUtterance.onboundary = (event) => {
+      if (event.name === 'word') {
+        const currentWord = text.slice(event.charIndex).split(/\s+/)[0];
+        if (currentWord) subWord.innerText = currentWord;
+      }
+    };
+
+    storyUtterance.onend = () => {
+      subWord.innerText = "COMMENT BELOW! 👇";
+      setTimeout(() => { controlPanel.style.display = 'block'; }, 2000);
+    };
+
+    window.speechSynthesis.speak(storyUtterance);
+  }
+
+  function stopVideo() {
+    window.speechSynthesis.cancel();
+    bgVideo.pause();
+    controlPanel.style.display = 'block';
+    redditCard.style.display = 'block';
+    subBox.style.display = 'none';
+  }
+</script>
+</body>
+</html>
